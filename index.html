@@ -2,12 +2,188 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#03060b" />
+    <meta name="description" content="中国太阳 · 一面三万平方公里的反射镜，一片没有尽头的银色平原。" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle fill='%23060912' cx='24' cy='24' r='24'/%3E%3Cellipse cx='24' cy='24' rx='20' ry='9' fill='none' stroke='%23ffde94' stroke-width='2' transform='rotate(-24 24 24)'/%3E%3Ccircle cx='24' cy='24' r='6' fill='%23fff1c7'/%3E%3C/svg%3E"
+    />
     <title>中国太阳 · The Chinese Sun</title>
-    <style>html,body,#root{margin:0;height:100%;background:#000;}</style>
+    <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <canvas id="space" aria-label="中国太阳三维场景"></canvas>
+    <div class="shade"></div>
+
+    <div id="hud">
+      <header>
+        <div class="title">
+          <h1>中国太阳</h1>
+          <div class="subtitle">THE CHINESE SUN</div>
+        </div>
+        <div class="controls">
+          <button id="audio" aria-pressed="false">
+            <svg viewBox="0 0 28 26" class="wave">
+              <path d="M2 11v4" />
+              <path d="M7 7v12" />
+              <path d="M12 3v20" />
+              <path d="M17 9v8" />
+              <path d="M22 6v14" />
+              <path d="M27 12v2" />
+            </svg>
+          </button>
+          <button id="language" aria-label="English">EN</button>
+          <i></i>
+          <button id="pause" aria-pressed="false">
+            <svg viewBox="0 0 24 24">
+              <path d="M8 5v14M16 5v14" stroke-width="2.4" />
+              <path class="play" d="m6 4 13 8-13 8Z" />
+              <path class="replay" d="M4 11a8 8 0 1 1 2.1 6.5 M4 5v6h6" stroke-width="1.9" />
+            </svg>
+          </button>
+          <button id="full">
+            <svg viewBox="0 0 24 24">
+              <path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4" />
+              <path class="min" d="M4 8h4V4M20 8h-4V4M8 20v-4H4m12 4v-4h4" />
+            </svg>
+          </button>
+          <button id="vr" hidden>VR</button>
+        </div>
+      </header>
+
+      <div id="diagram" hidden>
+        <canvas width="600" height="306" role="img" id="rays"></canvas>
+        <div id="angles"></div>
+      </div>
+      <footer>
+        <div class="line">
+          <aside id="caption">
+            <div id="status"></div>
+            <span id="rest" hidden></span>
+            <div id="data"></div>
+          </aside>
+          <section id="city" hidden>
+            <button id="prev">
+              <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg>
+            </button>
+            <div>
+              <div id="where"></div>
+              <div id="coords"></div>
+            </div>
+            <button id="next">
+              <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+            </button>
+          </section>
+          <div class="hint">
+            <button id="face" hidden>看反光面</button>
+            <button id="path" hidden aria-pressed="false">
+              <svg viewBox="0 0 24 24"><path d="M3 5l9 14 9-14M3 19h18M12 6v2m0 3v2m4-6 5-2 1 5" /></svg
+              ><span>光路</span>
+            </button>
+            <button id="hold" hidden>
+              <svg viewBox="0 0 24 24">
+                <path d="M4 5l10 7-10 7zM19 5v14" /></svg
+              ><span></span>
+            </button>
+            <div id="gesture"></div>
+            <button id="reset">
+              <svg viewBox="0 0 24 24"><path d="M4.2 10a8 8 0 1 1 1 6M4 5v5h5" /></svg>
+            </button>
+            <button id="hide">
+              <svg viewBox="0 0 24 24">
+                <path d="M2 12s3.6-6.4 10-6.4 10 6.4 10 6.4-3.6 6.4-10 6.4S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3.1" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <section id="progress">
+          <time id="now">00:00</time>
+          <div class="rail">
+            <input type="range" min="0" max="156" step=".01" value="0" id="timeline" />
+            <div id="markers"></div>
+            <span id="seekLabel" hidden aria-hidden="true"></span>
+          </div>
+          <time id="end">02:36</time>
+        </section>
+        <section id="dock">
+          <button id="loop" aria-pressed="true">
+            <svg viewBox="0 0 32 32">
+              <path d="M6 19a8 8 0 0 1 6-12h13m-4-4 4 4-4 4M26 13a8 8 0 0 1-6 12H7m4-4-4 4 4 4" />
+            </svg>
+            <span>完整循环</span>
+          </button>
+          <nav>
+            <button data-id="0" aria-pressed="false">
+              <svg viewBox="0 0 36 36">
+                <path
+                  d="M13 21l-4-4c5-9 12-13 22-13 0 10-5 18-13 22l-5-5Zm-3-5H6l-3 6 9-1m8 4v4l-6 4 1-9M9 25l-5 6m6-4-2 4M21 11a2.8 2.8 0 1 0 1 5.5A2.8 2.8 0 0 0 21 11Z"
+                /></svg
+              ><span>发射升空</span></button
+            ><button data-id="1" aria-pressed="false">
+              <svg viewBox="0 0 36 36">
+                <path
+                  d="M4 9 18 3l14 6v17l-14 7L4 26ZM4 9l14 7 14-7M18 16v17M4 9l14 24 14-24M4 26l14-10 14 10M18 3v13"
+                /></svg
+              ><span>桁架展开</span></button
+            ><button data-id="2" aria-pressed="false">
+              <svg viewBox="0 0 36 36">
+                <defs><path id="hex" d="M0-5.3 4.6-2.65V2.65L0 5.3-4.6 2.65v-5.3Z" /></defs>
+                <g transform="translate(18 18)">
+                  <use href="#hex" />
+                  <use href="#hex" x="-9.2" />
+                  <use href="#hex" x="9.2" />
+                  <use href="#hex" x="4.6" y="-7.95" />
+                  <use href="#hex" x="-4.6" y="-7.95" />
+                  <use href="#hex" x="4.6" y="7.95" />
+                  <use href="#hex" x="-4.6" y="7.95" />
+                </g></svg
+              ><span>铺设镜面</span></button
+            ><button data-id="3" aria-pressed="false">
+              <svg viewBox="0 0 36 36">
+                <path
+                  d="M11 4H5v6M25 4h6v6M5 26v6h6M25 32h6v-6M3 18h30M10 14a9 9 0 0 1 16 0m-16 8a9 9 0 0 0 16 0"
+                /></svg
+              ><span>镜面巡检</span></button
+            ><button data-id="4" aria-pressed="false">
+              <svg viewBox="0 0 36 36">
+                <path
+                  d="M7.3 22V16a10.7 10.7 0 0 1 21.4 0v6M7.3 16H5.9q-1 0-1 1v4q0 1 1 1h1.4l3.3 4v2m18.1-12h1.4q1 0 1 1v4q0 1-1 1h-1.4l-3.3 4v2M10 27.6q8 1.8 16 0l1.2 3Q18 33 8.8 30.6z"
+                />
+                <rect x="10" y="13" width="16" height="10.7" rx="4.7" />
+                <path d="M13.4 18q0-2.3 3.6-2.3" /></svg
+              ><span>镜面农夫</span></button
+            ><button data-id="5" aria-pressed="false">
+              <svg viewBox="0 0 36 36">
+                <circle cx="18" cy="18" r="10.2" />
+                <ellipse cx="18" cy="18" rx="17" ry="5.6" transform="rotate(-31 18 18)" />
+                <circle class="solid" cx="28.5" cy="7.2" r="1.65" /></svg
+              ><span>轨道反射</span></button
+            ><button data-id="6" aria-pressed="false">
+              <svg viewBox="0 0 36 36">
+                <path
+                  d="M3.5 24.5q14.5-6 29 0M8 28.8q10-3.7 20 0M11 21a7 7 0 1 1 14 0M18 4v4M7.3 8.2l2.5 2.9m18.9-2.9-2.5 2.9M3.5 17l3.5.5M32.5 17l-3.5.5"
+                /></svg
+              ><span>照亮城市</span></button
+            ><button data-id="7" aria-pressed="false">
+              <svg viewBox="0 0 36 36">
+                <path
+                  d="M4 30h28M6 30v-9h6v9m4 0V16h5v14m4 0V20h5v10M5 16a13 13 0 0 1 26 0M10 15a8 8 0 0 1 16 0"
+                /></svg
+              ><span>环形朝霞</span>
+            </button>
+          </nav>
+        </section>
+      </footer>
+    </div>
+    <div id="message" role="status"></div>
+    <div id="loader">
+      <div class="eclipse"></div>
+      <div id="loading">中国太阳</div>
+      <div class="bar"><div></div></div>
+      <button id="retry" hidden>重新加载</button>
+    </div>
+    <script type="module" src="./src/main.js"></script>
   </body>
 </html>
